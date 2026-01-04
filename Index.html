@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Malla Interactiva – Contador Público</title>
+
+<style>
+body {
+  font-family: "Segoe UI", sans-serif;
+  background: #fff0f6;
+  margin: 0;
+  padding: 20px;
+}
+
+h1 {
+  text-align: center;
+  color: #ad1457;
+  margin-bottom: 30px;
+}
+
+.malla {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 15px;
+}
+
+.columna {
+  background: #fde4ec;
+  border-radius: 14px;
+  padding: 10px;
+}
+
+.columna h2 {
+  text-align: center;
+  color: #880e4f;
+  margin-bottom: 10px;
+}
+
+.materia {
+  background: #f8bbd0;
+  border: 2px solid #f48fb1;
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.materia:hover:not(.bloqueada) {
+  transform: scale(1.04);
+}
+
+.aprobada {
+  background: #ec407a;
+  color: white;
+  text-decoration: line-through;
+}
+
+.bloqueada {
+  background: #fce4ec;
+  color: #999;
+  cursor: not-allowed;
+}
+</style>
+</head>
+
+<body>
+
+<h1>CONTADOR PÚBLICO – Malla Interactiva</h1>
+
+<div class="malla" id="malla"></div>
+
+<script>
+const materias = [
+  // AÑO 1
+  {id:1,n:"Administración I",a:1,r:[]},
+  {id:2,n:"Comercialización",a:1,r:[]},
+  {id:3,n:"Contabilidad I",a:1,r:[]},
+  {id:4,n:"Historia Social y Económica",a:1,r:[]},
+  {id:5,n:"Inglés I",a:1,r:[]},
+  {id:6,n:"Comercio Internacional",a:1,r:[]},
+  {id:7,n:"Principios de Economía",a:1,r:[]},
+  {id:8,n:"Matemática I",a:1,r:[]},
+  {id:9,n:"Administración II",a:1,r:[1]},
+  {id:10,n:"Informática",a:1,r:[]},
+  {id:11,n:"Inglés II",a:1,r:[5]},
+
+  // AÑO 2
+  {id:12,n:"Matemática II",a:2,r:[8]},
+  {id:13,n:"Microeconomía",a:2,r:[7]},
+  {id:14,n:"Contabilidad II",a:2,r:[3]},
+  {id:15,n:"Teoría de las Organizaciones",a:2,r:[1]},
+  {id:16,n:"Derecho Constitucional y Administrativo",a:2,r:[]},
+  {id:17,n:"Psicología Aplicada",a:2,r:[]},
+  {id:18,n:"Sistemas de Información",a:2,r:[15]},
+  {id:19,n:"Macroeconomía",a:2,r:[7]},
+  {id:20,n:"Informática Aplicada",a:2,r:[10]},
+  {id:21,n:"Problemática del Mundo Actual",a:2,r:[4]},
+
+  // AÑO 3
+  {id:22,n:"Matemática Financiera",a:3,r:[12]},
+  {id:23,n:"Derecho Civil y Comercial",a:3,r:[16]},
+  {id:24,n:"Estadística",a:3,r:[12]},
+  {id:25,n:"Costos I",a:3,r:[13,14]},
+  {id:26,n:"Estructura y Política Económica Argentina",a:3,r:[]},
+  {id:27,n:"Administración Financiera",a:3,r:[22,25]},
+  {id:28,n:"Sociedades",a:3,r:[23]},
+  {id:29,n:"Análisis de Estados Contables",a:3,r:[14]},
+  {id:30,n:"Seminario Integrador",a:3,r:[18,25]},
+  {id:31,n:"Costos II",a:3,r:[25]},
+
+  // AÑO 4
+  {id:32,n:"Derecho Laboral y Previsional",a:4,r:[23]},
+  {id:33,n:"Evaluación de Proyectos",a:4,r:[2,27]},
+  {id:34,n:"Auditoría",a:4,r:[29]},
+  {id:35,n:"Finanzas Públicas y Derecho Tributario",a:4,r:[23]},
+  {id:36,n:"Metodología de la Investigación",a:4,r:[24]},
+  {id:37,n:"Concursos y Quiebras",a:4,r:[28,32]},
+  {id:38,n:"Impuestos a las Rentas y Patrimonio",a:4,r:[35]},
+  {id:39,n:"Impuesto sobre los Consumos",a:4,r:[35]},
+  {id:40,n:"Técnicas Cuantitativas",a:4,r:[24]},
+  {id:41,n:"Taller de Trabajo Final",a:4,r:[36]},
+
+  // AÑO 5
+  {id:42,n:"Práctica Profesional Impositiva",a:5,r:[38,39]},
+  {id:43,n:"Práctica Profesional Adm-Contable",a:5,r:[27,29,30]},
+  {id:44,n:"Práctica Profesional Jurídica-Contable",a:5,r:[37]},
+  {id:45,n:"Práctica Profesional Supervisada",a:5,r:[...Array(36).keys()].map(i=>i+1)},
+  {id:46,n:"Trabajo Final",a:5,r:[...Array(44).keys()].map(i=>i+1)},
+  {id:47,n:"Experiencias Formativas Electivas",a:5,r:[]}
+];
+
+let aprobadas = JSON.parse(localStorage.getItem("aprobadas")) || [];
+const contenedor = document.getElementById("malla");
+
+function render() {
+  contenedor.innerHTML = "";
+
+  for (let año = 1; año <= 5; año++) {
+    const col = document.createElement("div");
+    col.className = "columna";
+    col.innerHTML = `<h2>${año}° Año</h2>`;
+
+    materias.filter(m => m.a === año).forEach(m => {
+      const div = document.createElement("div");
+      div.className = "materia";
+
+      const faltan = m.r.filter(r => !aprobadas.includes(r));
+      const habilitada = faltan.length === 0;
+
+      if (aprobadas.includes(m.id)) {
+        div.classList.add("aprobada");
+      } else if (!habilitada) {
+        div.classList.add("bloqueada");
+        div.title = "Falta aprobar: " + faltan.map(f =>
+          materias.find(x => x.id === f).n
+        ).join(", ");
+      }
+
+      div.textContent = m.n;
+
+      if (habilitada && !aprobadas.includes(m.id)) {
+        div.onclick = () => {
+          aprobadas.push(m.id);
+          localStorage.setItem("aprobadas", JSON.stringify(aprobadas));
+          render();
+        };
+      }
+
+      col.appendChild(div);
+    });
+
+    contenedor.appendChild(col);
+  }
+}
+
+render();
+</script>
+
+</body>
+</html>
